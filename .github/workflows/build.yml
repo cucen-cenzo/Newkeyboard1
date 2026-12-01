@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - 'parts/**'
+      - '.github/workflows/build.yml'
 
 concurrency:
   group: build-apk
@@ -25,6 +26,7 @@ jobs:
         run: |
           mkdir project
           for f in parts/*.zip; do unzip -oq "$f" -d project; done
+          chmod -R u+rwX project
 
       - name: Fetch the parts the zip leaves out
         working-directory: project/android-keyboard-0.1.30
@@ -36,9 +38,19 @@ jobs:
           get https://gitlab.futo.org/keyboard/seasonal-themes.git java/assets/themes
           get https://gitlab.futo.org/keyboard/keyboard-translations-public.git translations
           get https://gitlab.futo.org/keyboard/keyboard-large-resources.git java/res-large
-          get https://gitlab.futo.org/keyboard/voice-input-models.git voiceinput-shared/src/main/ml || echo "voice models skipped"
           get https://huggingface.co/futo-org/futo-swipe java/assets/futo-swipe || echo "swipe model skipped"
           ls libs
+
+      - name: Keep English only (smaller app)
+        working-directory: project/android-keyboard-0.1.30
+        run: |
+          # word lists of other languages (part1.zip still carries a few)
+          find dictionaries -type f \( -name '*_wordlist.combined.gz' -o -name '*_emoji.combined.gz' \) ! -name 'en*' -delete || true
+          # built-in dictionaries of other languages, and the Japanese data, inside the big resources
+          find java/res-large -type f \( -name 'main_*' -o -name 'builtin_mozc_data*' \) ! -name 'main_en*' -print -delete || true
+          # what is still big in there (so the next round can trim more)
+          du -sh java/res-large || true
+          find java/res-large -type f -size +300k -printf '%s %p\n' | sort -rn | head -30 || true
 
       - name: Install the Android NDK
         run: |
