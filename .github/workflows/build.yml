@@ -65,7 +65,7 @@ jobs:
           VERSION_NAME: "godfather"
         run: |
           chmod +x gradlew
-          ./gradlew assembleUnstableDebug --no-daemon --stacktrace
+          ./gradlew assembleUnstableRelease --no-daemon --stacktrace
 
       - name: Keep the APK
         uses: actions/upload-artifact@v4
